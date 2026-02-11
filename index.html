@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trading Companion</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #000000;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideRight {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .animate-slide-right {
+            animation: slideRight 0.5s ease-out;
+        }
+
+        /* Hide scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="bg-black text-gray-100 min-h-screen selection:bg-blue-500/30 overflow-x-hidden">
+
+    <!-- iOS Status Bar Simulation -->
+    <div class="h-12 w-full flex justify-between items-end px-6 pb-2 text-white text-xs font-medium z-50 sticky top-0 bg-black/80 backdrop-blur-md border-b border-white/5">
+        <span>9:41</span>
+        <div class="flex gap-1.5 items-center">
+            <div class="w-4 h-2.5 bg-white rounded-[2px]"></div>
+            <div class="w-4 h-2.5 bg-white rounded-[2px]"></div>
+            <div class="w-6 h-2.5 border border-white/30 rounded-[4px] relative">
+                <div class="absolute left-0.5 top-0.5 bottom-0.5 w-4 bg-white rounded-[1px]"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="px-5 pt-4 pb-24 max-w-md mx-auto relative min-h-[80vh]">
+        <!-- Content will be injected here by JavaScript -->
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <div class="fixed bottom-0 left-0 right-0 bg-[#1C1C1E]/95 backdrop-blur-xl border-t border-white/10 pb-8 pt-3 px-6 flex justify-between items-center z-50 max-w-md mx-auto rounded-t-2xl">
+        <button onclick="switchTab('dashboard')" class="tab-btn flex flex-col items-center gap-1 transition-all duration-200 text-blue-500" data-tab="dashboard">
+            <i data-lucide="trending-up" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Trade</span>
+        </button>
+        <button onclick="switchTab('calendar')" class="tab-btn flex flex-col items-center gap-1 transition-all duration-200 text-gray-500 hover:text-gray-300" data-tab="calendar">
+            <i data-lucide="calendar" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Plan</span>
+        </button>
+        <button onclick="switchTab('news')" class="tab-btn flex flex-col items-center gap-1 transition-all duration-200 text-gray-500 hover:text-gray-300" data-tab="news">
+            <i data-lucide="newspaper" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">News</span>
+        </button>
+        <button onclick="switchTab('settings')" class="tab-btn flex flex-col items-center gap-1 transition-all duration-200 text-gray-500 hover:text-gray-300" data-tab="settings">
+            <i data-lucide="settings" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Settings</span>
+        </button>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            activeTab: 'dashboard',
+            calendarData: [],
+            newsData: []
+        };
+
+        // --- Data Generators ---
+        function generateCalendarData() {
+            const days = [];
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            const impactTypes = ['high', 'medium', 'low', 'low', 'low', 'medium', 'low'];
+            const events = [
+                "CPI Release", "FOMC Meeting", "NFP Report", "Retail Sales", "GDP Data", "Jerome Powell Speaks", "Bank Holiday"
+            ];
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const isToday = i === today.getDate();
+                const impact = impactTypes[Math.floor(Math.random() * impactTypes.length)];
+                const event = impact === 'low' ? null : events[Math.floor(Math.random() * events.length)];
+                
+                days.push({
+                    day: i,
+                    impact: impact,
+                    event: event,
+                    isToday: isToday,
+                    weekday: new Date(currentYear, currentMonth, i).toLocaleDateString('en-US', { weekday: 'short' })
+                });
+            }
+            return days;
+        }
+
+        const mockNews = [
+            { id: 1, title: "Fed Signals Potential Rate Pause", source: "Bloomberg", time: "10m ago", impact: "high" },
+            { id: 2, title: "Tech Stocks Rally on AI Optimism", source: "Reuters", time: "1h ago", impact: "low" },
+            { id: 3, title: "Oil Prices Stabilize Amid Geopolitical Tensions", source: "CNBC", time: "2h ago", impact: "medium" },
+            { id: 4, title: "European Markets Open Lower", source: "Financial Times", time: "3h ago", impact: "medium" },
+            { id: 5, title: "Crypto Volatility Spikes Over Weekend", source: "CoinDesk", time: "5h ago", impact: "high" },
+        ];
+
+        // --- Helper Components (HTML Strings) ---
+        
+        function ImpactBadge(impact) {
+            const colors = {
+                high: "bg-red-500/20 text-red-400 border-red-500/30",
+                medium: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+                low: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+            };
+            const labels = {
+                high: "High Impact",
+                medium: "Caution",
+                low: "Safe",
+            };
+            return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${colors[impact] || colors.low} uppercase tracking-wide">${labels[impact]}</span>`;
+        }
+
+        // --- View Renderers ---
+
+        function renderDashboard() {
+            const todayData = state.calendarData.find(d => d.isToday) || state.calendarData[0];
+            
+            // Recommendation Logic
+            let rec = { text: "GOOD TO TRADE", sub: "Standard Conditions", color: "text-emerald-500", icon: "check-circle-2", bg: "bg-emerald-500/10 border-emerald-500/20" };
+            if (todayData.impact === 'high') {
+                rec = { text: "DO NOT TRADE", sub: "High Volatility Expected", color: "text-red-500", icon: "shield-alert", bg: "bg-red-500/10 border-red-500/20" };
+            } else if (todayData.impact === 'medium') {
+                rec = { text: "TRADE WITH CAUTION", sub: "Reduce Position Size", color: "text-orange-500", icon: "alert-triangle", bg: "bg-orange-500/10 border-orange-500/20" };
+            }
+
+            // Upcoming Events
+            const upcomingHtml = state.calendarData
+                .filter(d => d.day > todayData.day && d.impact === 'high')
+                .slice(0, 3)
+                .map(item => `
+                    <div class="bg-[#1C1C1E] p-4 rounded-2xl border border-white/5 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="flex flex-col items-center bg-gray-800 rounded-lg p-2 min-w-[50px]">
+                                <span class="text-xs text-gray-400 uppercase">${item.weekday}</span>
+                                <span class="text-xl font-bold text-white">${item.day}</span>
+                            </div>
+                            <div>
+                                <p class="text-white font-medium">${item.event || "Market Volatility"}</p>
+                                <p class="text-xs text-gray-500">High Risk Event</p>
+                            </div>
+                        </div>
+                        ${ImpactBadge('high')}
+                    </div>
+                `).join('');
+
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <!-- Header -->
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-gray-400 text-sm font-medium uppercase tracking-wider">Today's Outlook</h2>
+                            <h1 class="text-3xl font-bold text-white tracking-tight">
+                                ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                            </h1>
+                        </div>
+                        <button class="p-2 bg-gray-800 rounded-full hover:bg-gray-700 transition-colors">
+                            <i data-lucide="bell" class="text-white w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Status Card -->
+                    <div class="p-6 rounded-3xl border ${rec.bg} flex flex-col items-center text-center space-y-4 shadow-2xl">
+                        <i data-lucide="${rec.icon}" class="${rec.color} w-12 h-12"></i>
+                        <div>
+                            <h2 class="text-2xl font-black tracking-tighter ${rec.color}">${rec.text}</h2>
+                            <p class="text-gray-400 font-medium">${rec.sub}</p>
+                        </div>
+                        ${todayData.event ? `
+                        <div class="bg-black/20 px-4 py-2 rounded-xl text-sm text-gray-300 font-medium w-full">
+                            Event: <span class="text-white">${todayData.event}</span>
+                        </div>` : ''}
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-[#1C1C1E] p-4 rounded-2xl border border-white/5 space-y-2">
+                            <div class="flex items-center gap-2 text-gray-400 text-xs uppercase font-bold">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                                <span>VIX Index</span>
+                            </div>
+                            <p class="text-2xl font-bold text-white">18.42</p>
+                            <span class="text-xs text-red-400 flex items-center gap-1">
+                                <i data-lucide="arrow-up-right" class="w-3 h-3"></i> +2.4%
+                            </span>
+                        </div>
+                        <div class="bg-[#1C1C1E] p-4 rounded-2xl border border-white/5 space-y-2">
+                            <div class="flex items-center gap-2 text-gray-400 text-xs uppercase font-bold">
+                                <i data-lucide="newspaper" class="w-3.5 h-3.5"></i>
+                                <span>Sentiment</span>
+                            </div>
+                            <p class="text-2xl font-bold text-white">Bearish</p>
+                            <span class="text-xs text-gray-500">62% Negative</span>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming List -->
+                    <div class="space-y-3">
+                        <h3 class="text-white font-bold text-lg">Upcoming Volatility</h3>
+                        <div class="space-y-2">
+                            ${upcomingHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCalendar() {
+            const gridHtml = state.calendarData.map(day => {
+                let bgClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                if (day.impact === 'high') bgClass = 'bg-red-500/20 text-red-400 border-red-500/30';
+                if (day.impact === 'medium') bgClass = 'bg-orange-500/20 text-orange-400 border-orange-500/30';
+                
+                const todayClass = day.isToday ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-[#1C1C1E]' : '';
+
+                return `
+                    <div class="aspect-square rounded-xl flex flex-col items-center justify-center border relative ${bgClass} ${todayClass}">
+                        <span class="text-sm font-bold">${day.day}</span>
+                        ${day.event ? '<div class="w-1 h-1 rounded-full bg-current mt-1"></div>' : ''}
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="space-y-6 animate-slide-right">
+                    <div class="flex justify-between items-end">
+                        <h1 class="text-3xl font-bold text-white">Calendar</h1>
+                        <span class="text-gray-400 text-sm font-medium">
+                            ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        </span>
+                    </div>
+
+                    <div class="bg-[#1C1C1E] rounded-3xl p-4 border border-white/5">
+                        <div class="grid grid-cols-7 gap-2 mb-4">
+                            ${['S','M','T','W','T','F','S'].map(d => `<div class="text-center text-gray-500 text-xs font-bold">${d}</div>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-7 gap-2">
+                            ${gridHtml}
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h3 class="text-white font-bold">Legend</h3>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="flex items-center gap-3 bg-[#1C1C1E] p-3 rounded-xl border border-white/5">
+                                <div class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]"></div>
+                                <div class="flex-1">
+                                    <p class="text-white text-sm font-bold">No Trade Zone</p>
+                                    <p class="text-xs text-gray-500">Major economic events. Extremely high slippage risk.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 bg-[#1C1C1E] p-3 rounded-xl border border-white/5">
+                                <div class="w-3 h-3 rounded-full bg-orange-500"></div>
+                                <div class="flex-1">
+                                    <p class="text-white text-sm font-bold">Caution</p>
+                                    <p class="text-xs text-gray-500">Medium impact news. Reduce position sizing.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 bg-[#1C1C1E] p-3 rounded-xl border border-white/5">
+                                <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                                <div class="flex-1">
+                                    <p class="text-white text-sm font-bold">Safe to Trade</p>
+                                    <p class="text-xs text-gray-500">Standard market conditions. Follow technicals.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderNews() {
+            const newsHtml = state.newsData.map(news => `
+                <div class="bg-[#1C1C1E] p-4 rounded-2xl border border-white/5 active:scale-[0.98] transition-transform duration-200">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs text-gray-400 font-medium flex items-center gap-1">
+                            ${news.source} • ${news.time}
+                        </span>
+                        ${ImpactBadge(news.impact)}
+                    </div>
+                    <h3 class="text-white font-semibold leading-tight mb-2">${news.title}</h3>
+                    <div class="flex items-center gap-1 text-blue-400 text-xs font-medium">
+                        Read Analysis <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+                <div class="space-y-6 animate-slide-right">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-3xl font-bold text-white">Live News</h1>
+                        <button class="text-blue-500 text-sm font-medium">Filter</button>
+                    </div>
+
+                    <div class="space-y-4">
+                        ${newsHtml}
+                    </div>
+                    
+                    <div class="text-center p-4">
+                        <p class="text-gray-500 text-xs">Simulated News Feed</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSettings() {
+            return `
+                <div class="space-y-6 animate-slide-right">
+                    <h1 class="text-3xl font-bold text-white">Settings</h1>
+                    <div class="bg-[#1C1C1E] rounded-2xl overflow-hidden border border-white/5">
+                        <div class="p-4 flex items-center justify-between border-b border-white/5">
+                            <span class="text-white font-medium">Notifications</span>
+                            <div class="w-10 h-6 bg-green-500 rounded-full relative cursor-pointer">
+                                <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm"></div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-center justify-between border-b border-white/5">
+                            <span class="text-white font-medium">Risk Tolerance</span>
+                            <span class="text-gray-400 text-sm">Conservative</span>
+                        </div>
+                        <div class="p-4 flex items-center justify-between">
+                            <span class="text-white font-medium">Dark Mode</span>
+                            <div class="w-10 h-6 bg-green-500 rounded-full relative cursor-pointer">
+                                <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Core Logic ---
+
+        function switchTab(tabId) {
+            // Update State
+            state.activeTab = tabId;
+
+            // Update UI Styling for Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const icon = btn.querySelector('svg');
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.remove('text-gray-500', 'hover:text-gray-300');
+                    btn.classList.add('text-blue-500');
+                    if (icon) icon.setAttribute('stroke-width', '2.5');
+                } else {
+                    btn.classList.add('text-gray-500', 'hover:text-gray-300');
+                    btn.classList.remove('text-blue-500');
+                    if (icon) icon.setAttribute('stroke-width', '2');
+                }
+            });
+
+            // Render Content
+            const mainContent = document.getElementById('main-content');
+            mainContent.innerHTML = ''; // Clear previous content
+
+            if (tabId === 'dashboard') mainContent.innerHTML = renderDashboard();
+            else if (tabId === 'calendar') mainContent.innerHTML = renderCalendar();
+            else if (tabId === 'news') mainContent.innerHTML = renderNews();
+            else if (tabId === 'settings') mainContent.innerHTML = renderSettings();
+
+            // Re-initialize icons for new content
+            lucide.createIcons();
+        }
+
+        function initApp() {
+            // Generate Mock Data
+            state.calendarData = generateCalendarData();
+            state.newsData = mockNews;
+
+            // Initial Render
+            switchTab('dashboard');
+            lucide.createIcons();
+        }
+
+        // Run when DOM is ready
+        document.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
